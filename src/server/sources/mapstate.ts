@@ -23,6 +23,13 @@ type Raw = Record<string, any>;
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
+/** Highest point in the Alps (Mont Blanc, 4806 m). Upstream has typos such as 20115 for 2015, so higher values are dropped. */
+export const MAX_ELEVATION_M = 4810;
+const elevation = (v: unknown): number | null => {
+  const n = num(v);
+  return n !== null && n > 0 && n <= MAX_ELEVATION_M ? n : null;
+};
+
 /** Items of `pinia.services.active` from the parsed map state. */
 export function extractItems(state: unknown): MapItem[] {
   const active = (state as Raw)?.pinia?.services?.active;
@@ -47,8 +54,8 @@ export function extractItems(state: unknown): MapItem[] {
       difficultyCode: num(it.difficulty_level_code),
       lengthKm: num(it.distance?.amount),
       lift: lift ? { type: String(lift.type ?? lift.type_code ?? 'Lift'), capacity: num(lift.capacity) } : null,
-      elevationMin: num(it.elevation_min),
-      elevationMax: num(it.elevation_max),
+      elevationMin: elevation(it.elevation_min),
+      elevationMax: elevation(it.elevation_max),
     });
   }
   return out;
