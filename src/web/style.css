@@ -100,7 +100,12 @@ button { font: inherit; color: inherit; }
 .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .row-name { font-weight: 600; }
 .row-sub { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row-dist { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.row-dist { color: var(--muted); font-size: 13px; white-space: nowrap; display: flex; flex-direction: column; align-items: flex-end; }
+.row-time { color: var(--ink); font-weight: 600; }
+.start-bar { display: flex; align-items: center; gap: 8px; margin: 8px 16px 0; }
+.start-label { font-size: 13px; color: var(--muted); }
+.start-input { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+.sort-select { flex: none; }
 
 .resort-marker {
   border: 0; padding: 0; background: none; cursor: pointer; display: block;

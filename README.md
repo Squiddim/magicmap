@@ -28,6 +28,15 @@ success/error times, and the page shows a warning when status is over 60 min old
 Output files: `resorts.json`, `status.json`, `resorts/<id>.json`, `meta.json`
 (raw upstream copies live under `raw/` and are not served).
 
+## Travel times
+
+Pick a start point (station search, right-click on the map, or ⦿ for your location) and the
+list shows the public-transport time to each **open** resort, fastest first. Times come from
+[transport.opendata.ch](https://transport.opendata.ch/docs.html) `/v1/connections` (Swiss
+national timetable, no key, called from the browser), for a departure next Saturday at 08:00,
+routed to the resort's map coordinates. Results are cached in `localStorage` per start point,
+resort and day, and at most 3 requests run at once. Timetable data: opentransportdata.swiss.
+
 ## Develop
 
 ```bash

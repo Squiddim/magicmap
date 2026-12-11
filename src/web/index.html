@@ -27,7 +27,7 @@
       <div class="bar-right">
         <span id="as-of" class="as-of"></span>
         <select id="theme" class="btn theme-select" title="Colour theme" aria-label="Colour theme"></select>
-        <button id="locate" class="btn" type="button" title="Use my location">⦿</button>
+        <button id="locate" class="btn" type="button" title="Start from my location">⦿</button>
         <button id="filter-toggle" class="btn" type="button" aria-expanded="false">Filters <span id="filter-count"></span></button>
       </div>
     </header>
@@ -42,6 +42,17 @@
             <span class="lg"><i class="dot red"></i>closed</span>
             <span class="lg"><i class="dot orange"></i>partly open</span>
             <span class="lg"><i class="dot green"></i>fully open</span>
+          </div>
+          <div class="start-bar">
+            <label class="start-label" for="start">From</label>
+            <input id="start" class="start-input" type="search" list="start-options" autocomplete="off"
+              placeholder="Station or town, or right-click the map" aria-label="Start location" />
+            <datalist id="start-options"></datalist>
+            <select id="sort" class="btn sort-select" aria-label="Sort by">
+              <option value="time">Travel time</option>
+              <option value="distance">Distance</option>
+              <option value="name">Name</option>
+            </select>
           </div>
           <p id="list-summary" class="summary"></p>
           <ul id="list" class="list"></ul>

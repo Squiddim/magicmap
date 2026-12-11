@@ -1,7 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import type { ItemStatus, ResortDetail } from '../shared/types.js';
 import type { RankedResort } from './geo.js';
-import { esc, figures, formatKm } from './list.js';
+import { esc, figures, formatKm, formatTravel } from './list.js';
 import { clockSvg } from './marker.js';
 import { DIFFICULTY_COLOUR, DIFFICULTY_LABEL, groupLifts, groupSlopes, itemColour, resortHash, resortIdFromHash } from './resort.js';
 
@@ -50,6 +50,7 @@ function renderPanel(r: RankedResort, d: ResortDetail | null): string {
     <div class="resort-head">${clockSvg(r.status.share, r.status.colour, 44)}
       <div><h2>${esc(r.name)}</h2><div class="sub">${esc([r.region, formatKm(r.distanceKm)].filter(Boolean).join(' · '))}</div></div></div>
     <p>${esc(figures(r))}</p>
+    ${r.travel !== undefined ? `<p class="travel">🚆 ${esc(formatTravel(r, true))}</p>` : ''}
     <div class="facts">
       <div class="fact"><b>${r.topAltitude ? `${r.topAltitude} m` : '–'}</b><span>top lift</span></div>
       <div class="fact"><b>${r.status.kmTotal || Math.round(km.blue + km.red + km.black) || '–'}</b><span>km slopes</span></div>
