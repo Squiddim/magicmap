@@ -24,6 +24,15 @@ describe('extractItems', () => {
     expect(t.destinationUuids).toEqual(['2fad5b67-57e6-44ea-be33-2440775fc4fd']);
   });
 
+  it('drops impossible elevations such as the upstream 20115 m typo', () => {
+    const state = { pinia: { services: { active: [
+      { uuid: 'a', name: 'L3', _geoloc: { lat: 46, lng: 7 }, itinerary: { elevation_min: 2159, elevation_max: 20115 } },
+    ] } } };
+    const [l] = extractItems(state);
+    expect(l.elevationMin).toBe(2159);
+    expect(l.elevationMax).toBeNull();
+  });
+
   it('maps slope difficulty and length', () => {
     const s = items.find((i) => i.name === '14 • Arpille 1')!;
     expect(s).toMatchObject({ family: 'ski_trail', difficultyCode: 3, lengthKm: 0.4, category: 'ski_intermediate' });
