@@ -10,6 +10,7 @@
     "build": "tsc -p tsconfig.server.json && vite build",
     "fetch-once": "tsx src/server/cli.ts fetch-once",
     "fetch-geometry": "tsx src/server/cli.ts fetch-geometry",
+    "fetch-scheduled": "tsx src/server/cli.ts fetch-scheduled",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

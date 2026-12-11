@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupLifts, groupSlopes, itemColour, resortIdFromPath, DIFFICULTY_COLOUR } from '../../src/web/resort.js';
+import { groupLifts, groupSlopes, itemColour, resortIdFromHash, DIFFICULTY_COLOUR } from '../../src/web/resort.js';
 import type { Lift, Slope } from '../../src/shared/types.js';
 
 const lift = (id: string, type: string, status: Lift['status']): Lift => ({
@@ -35,11 +35,13 @@ describe('groupSlopes', () => {
   });
 });
 
-describe('resortIdFromPath', () => {
-  it('reads the id from /resort/<id>', () => {
-    expect(resortIdFromPath('/resort/anzere')).toBe('anzere');
-    expect(resortIdFromPath('/resort/anzere/')).toBe('anzere');
-    expect(resortIdFromPath('/')).toBeNull();
-    expect(resortIdFromPath('/resort/')).toBeNull();
+describe('resortIdFromHash', () => {
+  it('reads the id from #/resort/<id>', () => {
+    expect(resortIdFromHash('#/resort/anzere')).toBe('anzere');
+    expect(resortIdFromHash('#/resort/anzere/')).toBe('anzere');
+    expect(resortIdFromHash('#/resort/les-diablerets')).toBe('les-diablerets');
+    expect(resortIdFromHash('')).toBeNull();
+    expect(resortIdFromHash('#/')).toBeNull();
+    expect(resortIdFromHash('#/resort/')).toBeNull();
   });
 });

@@ -7,22 +7,23 @@ live lift status, slopes, opening dates, restaurants and places to stay.
 
 ## How it works
 
-One Node container:
-
-- a **fetcher** pulls the upstream data on a schedule and writes our own JSON copy
-  to `DATA_DIR` (visitors never hit the upstream services);
-- an **HTTP server** serves that data under `/data/` plus the map front end.
+A static site on GitHub Pages. A scheduled GitHub Action (`.github/workflows/pages.yml`,
+every 15 min) pulls the upstream data, writes our own JSON copy and publishes it with
+the front end, so visitors never hit the upstream services. The last data is kept on
+the `data` branch (a single force-pushed commit), so slow sources aren't refetched
+every run.
 
 | Source | What | Refresh |
 |---|---|---|
-| `www.magicpass.ch/en/stations` | per-resort open/closed, lifts & km open, opening dates, region | 10 min |
+| `www.magicpass.ch/en/stations` | per-resort open/closed, lifts & km open, opening dates, region | every run |
 | same page, `?options[]=<id>` per filter | size, snowpark, kids, sledging | 24 h |
 | `map.magicpass.ch` embedded state | resort coordinates, lifts, slopes, restaurants, accommodation | 24 h |
-| `realtime.resalocal.com` | live open/closed per lift and slope | 5 min |
+| `realtime.resalocal.com` | live open/closed per lift and slope | every run |
 | Resalocal's Mapbox slope/lift tiles (token read from the map page) | slope and lift lines | weekly |
 
 If a source fails the last good copy is kept; `data/meta.json` records per-source
-success/error times, and the page shows a warning when status is over 30 min old.
+success/error times, and the page shows a warning when status is over 60 min old
+(scheduled Actions often start late).
 
 Output files: `resorts.json`, `status.json`, `resorts/<id>.json`, `meta.json`
 (raw upstream copies live under `raw/` and are not served).
@@ -33,7 +34,8 @@ Output files: `resorts.json`, `status.json`, `resorts/<id>.json`, `meta.json`
 npm ci
 npm test                 # vitest
 npm run fetch-once       # one live fetch into ./data-out
-npm run dev:server       # API + scheduler on :8080 (serves dist/web if built)
+npm run fetch-scheduled  # what the Pages job runs: only the sources that are due
+npm run dev:server       # local server + scheduler on :8080 (serves dist/web if built)
 npm run dev              # Vite dev server, proxies /data to :8080
 npm run build            # dist/server + dist/web
 ```
@@ -43,12 +45,12 @@ npm run build            # dist/server + dist/web
 | Env | Default | |
 |---|---|---|
 | `DATA_DIR` | `./data-out` | where data files are written and served from |
-| `PORT` | `8080` | |
-| `WEB_DIR` | `./dist/web` | built front end |
+| `PORT` | `8080` | local server only |
+| `WEB_DIR` | `./dist/web` | built front end, local server only |
 | `ALIASES_FILE` | `./data/resort-aliases.json` | `{ "<stations-page name>": "<map destination name>" }` for names that don't match |
 
 ## Deploy
 
-GitHub Actions (`.github/workflows/image.yml`) runs typecheck + tests and pushes
-`ghcr.io/<owner>/<repo>` (`sha-…`, semver tags, `latest`). Run it anywhere that can
-keep `DATA_DIR` on a volume; it needs no secrets.
+Enable Pages with **Settings → Pages → Source: GitHub Actions**. The `pages` workflow
+then deploys on every push to `main`, every 15 minutes and on manual dispatch. It
+needs no secrets. Resort links use `#/resort/<id>`, so no server rewrites are needed.

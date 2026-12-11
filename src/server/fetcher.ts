@@ -136,3 +136,14 @@ export function geometryDue(meta: MetaFile | null, now: Date): boolean {
   const last = meta?.sources?.geometry?.lastSuccess;
   return !last || now.getTime() - Date.parse(last) > GEOMETRY_MAX_AGE_MS;
 }
+
+const SLOW_SOURCES: Name[] = ['facets', 'mapstate'];
+
+/** For one-shot scheduled runs: status sources every run, slow sources when older than their interval. */
+export function dueSources(meta: MetaFile | null, now: Date): Name[] {
+  return (['stations', 'realtime', ...SLOW_SOURCES] as Name[]).filter((n) => {
+    if (!SLOW_SOURCES.includes(n)) return true;
+    const last = meta?.sources?.[n]?.lastSuccess;
+    return !last || now.getTime() - Date.parse(last) >= INTERVALS_MS[n] - 30 * 60_000;
+  });
+}

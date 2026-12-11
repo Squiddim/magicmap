@@ -35,7 +35,12 @@ export function groupSlopes(slopes: Slope[]): Record<string, Slope[]> {
   return out;
 }
 
-export function resortIdFromPath(path: string): string | null {
-  const m = /^\/resort\/([^/]+)\/?$/.exec(path);
+/** Resort routes live in the hash (`#/resort/<id>`) so a static host needs no rewrites. */
+export function resortIdFromHash(hash: string): string | null {
+  const m = /^#\/resort\/([^/]+)\/?$/.exec(hash);
   return m ? decodeURIComponent(m[1]!) : null;
+}
+
+export function resortHash(id: string): string {
+  return `#/resort/${encodeURIComponent(id)}`;
 }

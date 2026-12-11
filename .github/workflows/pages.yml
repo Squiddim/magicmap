@@ -1,0 +1,68 @@
+# Fetches the Magic Pass data and publishes the site to GitHub Pages.
+# The last data is kept on the `data` branch (one force-pushed commit) so slow
+# sources (map data, filters daily; slope lines weekly) aren't refetched every run.
+name: pages
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      DATA_DIR: data-out
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Restore last data
+        run: |
+          mkdir -p data-out
+          if git fetch --depth 1 origin data 2>/dev/null; then
+            git archive FETCH_HEAD | tar -x -C data-out
+          fi
+
+      - name: Fetch due sources
+        run: npm run fetch-scheduled
+
+      - name: Save data branch
+        run: |
+          cd data-out
+          git init -q -b data
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898283+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "data $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data:data
+
+      - name: Build site
+        run: |
+          npx vite build
+          mkdir -p dist/web/data
+          rsync -a --exclude raw --exclude .git data-out/ dist/web/data/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/web
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -3,7 +3,7 @@ import type { ItemStatus, ResortDetail } from '../shared/types.js';
 import type { RankedResort } from './geo.js';
 import { esc, figures, formatKm } from './list.js';
 import { clockSvg } from './marker.js';
-import { DIFFICULTY_COLOUR, DIFFICULTY_LABEL, groupLifts, groupSlopes, itemColour, resortIdFromPath } from './resort.js';
+import { DIFFICULTY_COLOUR, DIFFICULTY_LABEL, groupLifts, groupSlopes, itemColour, resortHash, resortIdFromHash } from './resort.js';
 
 const SRC_POINTS = 'resort-items';
 const SRC_LINES = 'resort-geometry';
@@ -95,7 +95,8 @@ export function initResortView(deps: ResortViewDeps): void {
     if (!r) return close();
     if (current === null) overview = { center: map.getCenter(), zoom: map.getZoom() };
     current = id;
-    if (push) history.pushState({ resort: id }, '', `/resort/${encodeURIComponent(id)}${location.search}`);
+    // pushState (not location.hash =) so opening doesn't also fire popstate
+    if (push) history.pushState({ resort: id }, '', `${location.pathname}${location.search}${resortHash(id)}`);
     filters.hidden = true;
     document.getElementById('filter-toggle')!.setAttribute('aria-expanded', 'false');
     listView.hidden = true;
@@ -104,8 +105,8 @@ export function initResortView(deps: ResortViewDeps): void {
     document.getElementById('panel')!.scrollTop = 0;
 
     const [detail, geometry] = await Promise.all([
-      getJson<ResortDetail>(`/data/resorts/${encodeURIComponent(id)}.json`),
-      getJson<GeoJSON.FeatureCollection>(`/data/geometry/${encodeURIComponent(id)}.geojson`),
+      getJson<ResortDetail>(`./data/resorts/${encodeURIComponent(id)}.json`),
+      getJson<GeoJSON.FeatureCollection>(`./data/geometry/${encodeURIComponent(id)}.geojson`),
     ]);
     if (current !== id) return;
     view.innerHTML = renderPanel(r, detail);
@@ -118,7 +119,7 @@ export function initResortView(deps: ResortViewDeps): void {
 
   const wirePanel = () => {
     view.querySelector('#r-back')!.addEventListener('click', () => {
-      history.pushState({}, '', `/${location.search}`);
+      history.pushState({}, '', `${location.pathname}${location.search}`);
       close();
     });
     view.querySelectorAll<HTMLButtonElement>('[data-poi]').forEach((b) =>
@@ -180,11 +181,11 @@ export function initResortView(deps: ResortViewDeps): void {
 
   deps.onSelect((id) => void open(id, true));
   window.addEventListener('popstate', () => {
-    const id = resortIdFromPath(location.pathname);
+    const id = resortIdFromHash(location.hash);
     if (id) void open(id, false);
     else close();
   });
-  const initial = resortIdFromPath(location.pathname);
+  const initial = resortIdFromHash(location.hash);
   if (initial) void open(initial, false);
 }
 

@@ -6,6 +6,7 @@ import { MAGICPASS_BBOX, type ResortsFile, type StatusFile } from '../shared/typ
 import { locate, sortResorts, type LatLng, type RankedResort } from './geo.js';
 import { renderList } from './list.js';
 import { clockSvg } from './marker.js';
+import { resortIdFromHash } from './resort.js';
 import { isStale } from './stale.js';
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
@@ -139,7 +140,7 @@ export function render(): void {
 }
 
 async function refreshStatus(): Promise<void> {
-  const st = await getJson<StatusFile>('/data/status.json');
+  const st = await getJson<StatusFile>('./data/status.json');
   if (st) state.status = st;
   render();
 }
@@ -164,8 +165,8 @@ export async function useLocation(fly = true): Promise<void> {
 
 export async function start(): Promise<void> {
   const [resorts, status] = await Promise.all([
-    getJson<ResortsFile>('/data/resorts.json'),
-    getJson<StatusFile>('/data/status.json'),
+    getJson<ResortsFile>('./data/resorts.json'),
+    getJson<StatusFile>('./data/status.json'),
   ]);
   state.resorts = resorts;
   state.status = status;
@@ -175,5 +176,5 @@ export async function start(): Promise<void> {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void refreshStatus();
   });
-  void useLocation(!location.pathname.startsWith('/resort/'));
+  void useLocation(!resortIdFromHash(location.hash));
 }

@@ -27,7 +27,7 @@ export function initFilterPanel(deps: FilterPanelDeps): void {
 
   const apply = () => {
     const q = filtersToQuery(state);
-    history.replaceState(history.state, '', `${location.pathname}${q ? `?${q}` : ''}`);
+    history.replaceState(history.state, '', `${location.pathname}${q ? `?${q}` : ''}${location.hash}`);
     const n = activeFilterCount(state);
     count.textContent = n ? String(n) : '';
     deps.setFilter((rs) => applyFilters(rs, effectiveFilters(state, deps.hasLocation())));

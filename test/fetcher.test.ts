@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { geometryDue, runCycle, runGeometry, type Sources } from '../src/server/fetcher.js';
+import { dueSources, geometryDue, runCycle, runGeometry, type Sources } from '../src/server/fetcher.js';
 import { readJson } from '../src/server/store.js';
 import { extractItems } from '../src/server/sources/mapstate.js';
 import { parseNuxtState } from '../src/server/sources/nuxt.js';
@@ -118,5 +118,23 @@ describe('geometryDue', () => {
   });
   it('is not due within 7 days', () => {
     expect(geometryDue(meta('2026-12-14T00:00:00Z'), now)).toBe(false);
+  });
+});
+
+describe('dueSources', () => {
+  const now = new Date('2026-12-20T12:00:00Z');
+  const meta = (o: Partial<Record<'stations' | 'facets' | 'mapstate' | 'realtime', string | null>>): MetaFile =>
+    ({ sources: Object.fromEntries((['stations', 'facets', 'mapstate', 'realtime', 'geometry'] as const).map((k) => [k, { lastSuccess: (o as any)[k] ?? null, lastError: null, error: null }])) } as MetaFile);
+
+  it('fetches everything on the first run', () => {
+    expect(dueSources(null, now).sort()).toEqual(['facets', 'mapstate', 'realtime', 'stations']);
+  });
+  it('always fetches status, slow sources only once a day', () => {
+    const fresh = '2026-12-20T06:00:00Z';
+    expect(dueSources(meta({ stations: fresh, realtime: fresh, facets: fresh, mapstate: fresh }), now).sort()).toEqual(['realtime', 'stations']);
+  });
+  it('refetches slow sources after a day', () => {
+    const old = '2026-12-19T11:00:00Z';
+    expect(dueSources(meta({ stations: old, realtime: old, facets: old, mapstate: old }), now).sort()).toEqual(['facets', 'mapstate', 'realtime', 'stations']);
   });
 });
