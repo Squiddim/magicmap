@@ -5,6 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>MagicMap — Magic Pass resorts open near me</title>
     <meta name="description" content="Which Magic Pass resorts are open near you right now." />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Set the theme before the CSS paints so there's no light flash in dark mode (mirrors theme.ts).
+      try {
+        var t = localStorage.getItem('magicmap-theme');
+        if (!/^(light|dark|latte|frappe|macchiato|mocha)$/.test(t || '')) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+        var s = t === 'light' || t === 'latte' ? 'light' : 'dark';
+        document.documentElement.dataset.scheme = s;
+        document.documentElement.style.colorScheme = s;
+      } catch (e) {}
+    </script>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%232fa84f'/%3E%3C/svg%3E" />
   </head>
   <body>
@@ -12,6 +24,7 @@
       <h1>MagicMap <span>Magic Pass resorts open now</span></h1>
       <div class="bar-right">
         <span id="as-of" class="as-of"></span>
+        <select id="theme" class="btn theme-select" title="Colour theme" aria-label="Colour theme"></select>
         <button id="locate" class="btn" type="button" title="Use my location">⦿</button>
         <button id="filter-toggle" class="btn" type="button" aria-expanded="false">Filters <span id="filter-count"></span></button>
       </div>

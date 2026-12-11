@@ -8,8 +8,8 @@ import { renderList } from './list.js';
 import { clockSvg } from './marker.js';
 import { resortIdFromHash } from './resort.js';
 import { isStale } from './stale.js';
+import { applyTheme, basemapUrl, sameBasemap, isThemeChoice, resolveTheme, saveChoice, storedChoice, THEME_CHOICES, THEME_LABEL, tintStyle, type Theme, type ThemeChoice } from './theme.js';
 
-const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 const POLL_MS = 3 * 60_000;
 
 interface State {
@@ -27,12 +27,60 @@ maplibregl.setWorkerUrl(workerUrl);
 
 export const map = new maplibregl.Map({
   container: 'map',
-  style: STYLE_URL,
   bounds: [[w, s], [e, n]],
   fitBoundsOptions: { padding: 20 },
   attributionControl: { compact: true },
 });
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+
+// --- theme ---------------------------------------------------------------
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+let themeChoice: ThemeChoice = storedChoice();
+let mapTheme: Theme | null = null;
+
+/** Our own overlays (resort lifts/slopes/POIs) use sources named `resort-…`; keep them across basemap swaps. */
+const isOurs = (sourceId: unknown) => typeof sourceId === 'string' && sourceId.startsWith('resort-');
+
+function setBasemap(theme: Theme): void {
+  if (mapTheme !== null && sameBasemap(mapTheme, theme)) return;
+  mapTheme = theme;
+  map.setStyle(basemapUrl(theme), {
+    diff: false,
+    transformStyle: (prev, next) => {
+      const keepSources = prev ? Object.fromEntries(Object.entries(prev.sources).filter(([id]) => isOurs(id))) : {};
+      const keepLayers = prev ? prev.layers.filter((l) => 'source' in l && isOurs(l.source)) : [];
+      const tinted = tintStyle(next, theme);
+      return { ...tinted, sources: { ...tinted.sources, ...keepSources }, layers: [...tinted.layers, ...keepLayers] };
+    },
+  });
+}
+
+function updateTheme(): void {
+  const theme = resolveTheme(themeChoice, darkQuery.matches);
+  applyTheme(theme);
+  setBasemap(theme);
+}
+
+function initThemePicker(): void {
+  const sel = $<HTMLSelectElement>('theme');
+  const opt = (c: ThemeChoice) => `<option value="${c}">${THEME_LABEL[c]}</option>`;
+  const plain: ThemeChoice[] = ['system', 'light', 'dark'];
+  const catppuccin = THEME_CHOICES.filter((c) => !plain.includes(c));
+  sel.innerHTML = plain.map(opt).join('') + `<optgroup label="Catppuccin">${catppuccin.map(opt).join('')}</optgroup>`;
+  sel.value = themeChoice;
+  sel.addEventListener('change', () => {
+    if (!isThemeChoice(sel.value)) return;
+    themeChoice = sel.value;
+    saveChoice(themeChoice);
+    updateTheme();
+  });
+  darkQuery.addEventListener('change', () => {
+    if (themeChoice === 'system') updateTheme();
+  });
+}
+
+updateTheme();
+initThemePicker();
 
 const markers = new Map<string, maplibregl.Marker>();
 let hereMarker: maplibregl.Marker | null = null;
