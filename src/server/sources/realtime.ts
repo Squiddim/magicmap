@@ -22,7 +22,7 @@ export function parseRealtime(json: unknown): Map<string, ItemStatus> {
 }
 
 export async function fetchRealtime(fetchFn: typeof fetch = fetch): Promise<Map<string, ItemStatus>> {
-  const res = await fetchFn(REALTIME_URL, { headers: { 'User-Agent': 'magicpass-map/0.1' } });
+  const res = await fetchFn(REALTIME_URL, { headers: { 'User-Agent': 'magicmap/0.1' } });
   if (!res.ok) throw new Error(`GET realtime -> ${res.status}`);
   return parseRealtime(await res.json());
 }

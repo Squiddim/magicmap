@@ -120,7 +120,7 @@ function namesOnPage(html: string): Set<string> {
 }
 
 async function getText(fetchFn: typeof fetch, url: string): Promise<string> {
-  const res = await fetchFn(url, { headers: { 'User-Agent': 'magicpass-map/0.1' } });
+  const res = await fetchFn(url, { headers: { 'User-Agent': 'magicmap/0.1' } });
   if (!res.ok) throw new Error(`GET ${url} -> ${res.status}`);
   return res.text();
 }

@@ -55,7 +55,7 @@ export function extractItems(state: unknown): MapItem[] {
 }
 
 export async function fetchMapState(fetchFn: typeof fetch = fetch): Promise<MapItem[]> {
-  const res = await fetchFn(MAP_URL, { headers: { 'User-Agent': 'magicpass-map/0.1' } });
+  const res = await fetchFn(MAP_URL, { headers: { 'User-Agent': 'magicmap/0.1' } });
   if (!res.ok) throw new Error(`GET ${MAP_URL} -> ${res.status}`);
   const items = extractItems(parseNuxtState(await res.text()));
   if (items.length === 0) throw new Error('map state yielded 0 items');
@@ -70,7 +70,7 @@ export function extractMapboxToken(state: unknown): string {
 }
 
 export async function fetchMapboxToken(fetchFn: typeof fetch = fetch): Promise<string> {
-  const res = await fetchFn(MAP_URL, { headers: { 'User-Agent': 'magicpass-map/0.1' } });
+  const res = await fetchFn(MAP_URL, { headers: { 'User-Agent': 'magicmap/0.1' } });
   if (!res.ok) throw new Error(`GET ${MAP_URL} -> ${res.status}`);
   return extractMapboxToken(parseNuxtState(await res.text()));
 }
