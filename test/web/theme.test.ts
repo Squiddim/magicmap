@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { applyTheme, basemapUrl, resolveTheme, sameBasemap, saveChoice, storedChoice, tintStyle } from '../../src/web/theme.js';
+import { applyTheme, THEME_CHOICES, THEME_GROUPS, basemapUrl, resolveTheme, sameBasemap, saveChoice, storedChoice, tintStyle } from '../../src/web/theme.js';
 
 describe('theme', () => {
   beforeEach(() => localStorage.clear());
@@ -26,6 +26,8 @@ describe('theme', () => {
     expect(basemapUrl('latte')).toMatch(/liberty$/);
     expect(basemapUrl('dark')).toMatch(/dark$/);
     expect(basemapUrl('macchiato')).toMatch(/dark$/);
+    expect(basemapUrl('tokyonight-storm')).toMatch(/dark$/);
+    expect(basemapUrl('tokyonight-day')).toMatch(/liberty$/);
   });
 
   it('only reloads the map style when it would look different', () => {
@@ -47,7 +49,12 @@ describe('theme', () => {
     expect(t.layers[0]!.paint['background-color']).toBe('#1e1e2e');
     expect(t.layers[1]!.paint).toEqual({ 'fill-color': '#11111b', 'fill-opacity': 1 });
     expect(t.layers[2]).toBe(style.layers[2]);
+    expect(tintStyle(style, 'tokyonight').layers[0]!.paint['background-color']).toBe('#1a1b26');
     expect(tintStyle(style, 'dark')).toBe(style);
+  });
+
+  it('lists every theme in the picker exactly once', () => {
+    expect(THEME_GROUPS.flatMap((g) => g.choices).sort()).toEqual([...THEME_CHOICES].sort());
   });
 
   it('marks the document with the theme and colour scheme', () => {
