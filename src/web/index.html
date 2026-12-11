@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Magic Pass — what's open near me</title>
+    <meta name="description" content="Which Magic Pass resorts are open near you right now." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%232fa84f'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="bar">
+      <h1>Magic Pass <span>open now</span></h1>
+      <div class="bar-right">
+        <span id="as-of" class="as-of"></span>
+        <button id="locate" class="btn" type="button" title="Use my location">⦿</button>
+        <button id="filter-toggle" class="btn" type="button" aria-expanded="false">Filters <span id="filter-count"></span></button>
+      </div>
+    </header>
+    <div id="stale" class="stale" hidden></div>
+    <main class="layout">
+      <div id="map" class="map"></div>
+      <aside id="panel" class="panel">
+        <div class="grip" aria-hidden="true"></div>
+        <section id="filters" class="filters" hidden></section>
+        <section id="list-view">
+          <div class="legend">
+            <span class="lg"><i class="dot red"></i>closed</span>
+            <span class="lg"><i class="dot orange"></i>partly open</span>
+            <span class="lg"><i class="dot green"></i>fully open</span>
+          </div>
+          <p id="list-summary" class="summary"></p>
+          <ul id="list" class="list"></ul>
+        </section>
+        <section id="resort-view" hidden></section>
+      </aside>
+    </main>
+    <script type="module" src="./index.ts"></script>
+  </body>
+</html>

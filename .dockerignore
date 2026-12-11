@@ -1,0 +1,7 @@
+node_modules
+dist
+data-out
+.git
+.superpowers
+test
+docs
