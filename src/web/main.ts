@@ -8,7 +8,7 @@ import { renderList } from './list.js';
 import { clockSvg } from './marker.js';
 import { resortIdFromHash } from './resort.js';
 import { isStale } from './stale.js';
-import { applyTheme, basemapUrl, sameBasemap, isThemeChoice, resolveTheme, saveChoice, storedChoice, THEME_CHOICES, THEME_LABEL, tintStyle, type Theme, type ThemeChoice } from './theme.js';
+import { applyTheme, basemapUrl, sameBasemap, isThemeChoice, resolveTheme, saveChoice, storedChoice, THEME_GROUPS, THEME_LABEL, tintStyle, type Theme, type ThemeChoice } from './theme.js';
 
 const POLL_MS = 3 * 60_000;
 
@@ -64,9 +64,9 @@ function updateTheme(): void {
 function initThemePicker(): void {
   const sel = $<HTMLSelectElement>('theme');
   const opt = (c: ThemeChoice) => `<option value="${c}">${THEME_LABEL[c]}</option>`;
-  const plain: ThemeChoice[] = ['system', 'light', 'dark'];
-  const catppuccin = THEME_CHOICES.filter((c) => !plain.includes(c));
-  sel.innerHTML = plain.map(opt).join('') + `<optgroup label="Catppuccin">${catppuccin.map(opt).join('')}</optgroup>`;
+  sel.innerHTML = THEME_GROUPS.map((g) =>
+    g.label ? `<optgroup label="${g.label}">${g.choices.map(opt).join('')}</optgroup>` : g.choices.map(opt).join(''),
+  ).join('');
   sel.value = themeChoice;
   sel.addEventListener('change', () => {
     if (!isThemeChoice(sel.value)) return;
