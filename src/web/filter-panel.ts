@@ -26,9 +26,7 @@ export function initFilterPanel(deps: FilterPanelDeps): void {
   let state: FilterState = filtersFromQuery(location.search);
 
   const apply = () => {
-    // keep params that aren't filters (e.g. sort order)
-    const sort = new URLSearchParams(location.search).get('sort');
-    const q = [filtersToQuery(state), sort ? `sort=${encodeURIComponent(sort)}` : ''].filter(Boolean).join('&');
+    const q = filtersToQuery(state);
     history.replaceState(history.state, '', `${location.pathname}${q ? `?${q}` : ''}${location.hash}`);
     const n = activeFilterCount(state);
     count.textContent = n ? String(n) : '';

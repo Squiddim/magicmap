@@ -3,7 +3,7 @@ import type { LatLng } from './geo.js';
 /**
  * Public-transport travel times from transport.opendata.ch (Swiss national timetable, no API key,
  * CORS enabled). The service is shared and asks clients to cache, so results are kept in
- * localStorage per start point, resort and travel day, and only a few requests run at once.
+ * localStorage per start point, resort and departure, and only a few requests run at once.
  */
 
 export const API = 'https://transport.opendata.ch/v1';
@@ -35,16 +35,29 @@ export function travelDay(now: Date): string {
 
 export const departTime = () => `${String(DEPART_HOUR).padStart(2, '0')}:00`;
 
+/** Local departure date (YYYY-MM-DD) and time (HH:MM). */
+export interface Departure { day: string; time: string }
+
+/** Default: next Saturday at 08:00. */
+export function defaultDeparture(now: Date): Departure {
+  return { day: travelDay(now), time: departTime() };
+}
+
+export function isDeparture(v: unknown): v is Departure {
+  const d = v as Departure;
+  return !!d && /^\d{4}-\d{2}-\d{2}$/.test(d.day ?? '') && /^\d{2}:\d{2}$/.test(d.time ?? '');
+}
+
 /** Round to ~1 km so nearby start points share cache entries. */
 const coord = (p: LatLng) => `${p.lat.toFixed(2)},${p.lng.toFixed(2)}`;
 const precise = (p: LatLng) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
 
-export function cacheKey(from: LatLng, resortId: string, day: string): string {
-  return `${CACHE_PREFIX}${coord(from)}:${resortId}:${day}`;
+export function cacheKey(from: LatLng, resortId: string, dep: Departure): string {
+  return `${CACHE_PREFIX}${coord(from)}:${resortId}:${dep.day}T${dep.time.replace(':', '')}`;
 }
 
-export function connectionsUrl(from: LatLng, to: LatLng, day: string): string {
-  const q = new URLSearchParams({ from: precise(from), to: precise(to), date: day, time: departTime(), limit: '4' });
+export function connectionsUrl(from: LatLng, to: LatLng, dep: Departure): string {
+  const q = new URLSearchParams({ from: precise(from), to: precise(to), date: dep.day, time: dep.time, limit: '4' });
   for (const f of ['connections/duration', 'connections/transfers', 'connections/sections/journey/category']) q.append('fields[]', f);
   return `${API}/connections?${q}`;
 }
@@ -106,7 +119,7 @@ export function pruneCache(today: string): void {
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i);
       if (!k?.startsWith(CACHE_PREFIX)) continue;
-      const day = k.slice(k.lastIndexOf(':') + 1);
+      const day = k.slice(k.lastIndexOf(':') + 1, k.lastIndexOf(':') + 11);
       if (day < today) localStorage.removeItem(k);
     }
   } catch {
@@ -122,12 +135,33 @@ export interface Target { id: string; lat: number; lng: number }
  */
 export class TravelTimes {
   private results = new Map<string, TravelResult>();
+  /** Targets queued or in flight in the current run, so overlapping requests don't fetch twice. */
+  private pending = new Set<string>();
   private run = 0;
   private from: LatLng | null = null;
-  private day = travelDay(new Date());
+  private dep: Departure = defaultDeparture(new Date());
 
   constructor(private onResult: () => void, private fetcher: typeof fetch = (...a) => fetch(...a)) {
-    pruneCache(this.day);
+    const n = new Date();
+    pruneCache(`${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`);
+  }
+
+  get departure(): Departure {
+    return this.dep;
+  }
+
+  /** New departure time: forget results and stop fetching for the old one. */
+  setDeparture(dep: Departure): void {
+    if (dep.day === this.dep.day && dep.time === this.dep.time) return;
+    this.dep = dep;
+    this.reset();
+  }
+
+  private reset(): void {
+    this.run++;
+    this.results.clear();
+    this.pending.clear();
+    this.onResult();
   }
 
   get(id: string): TravelResult | undefined {
@@ -135,17 +169,15 @@ export class TravelTimes {
   }
 
   get label(): string {
-    const d = new Date(`${this.day}T00:00:00`);
-    return `${d.toLocaleDateString([], { weekday: 'short' })} ${departTime()}`;
+    const d = new Date(`${this.dep.day}T00:00:00`);
+    return `${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} ${this.dep.time}`;
   }
 
   /** New start point: forget results and stop fetching for the old one. */
   setStart(from: LatLng | null): void {
     if (this.from && from && precise(this.from) === precise(from)) return;
     this.from = from;
-    this.run++;
-    this.results.clear();
-    this.onResult();
+    this.reset();
   }
 
   /** Fetches whatever of `targets` isn't known yet (in the given order). */
@@ -156,12 +188,15 @@ export class TravelTimes {
     const queue: Target[] = [];
     let cached = false;
     for (const t of targets) {
-      if (this.results.has(t.id)) continue;
-      const hit = readCache(cacheKey(from, t.id, this.day));
+      if (this.results.has(t.id) || this.pending.has(t.id)) continue;
+      const hit = readCache(cacheKey(from, t.id, this.dep));
       if (hit !== undefined) {
         this.results.set(t.id, hit);
         cached = true;
-      } else queue.push(t);
+      } else {
+        queue.push(t);
+        this.pending.add(t.id);
+      }
     }
     if (cached) this.onResult();
     const worker = async () => {
@@ -169,9 +204,10 @@ export class TravelTimes {
         if (this.results.has(t.id)) continue;
         const result = await this.fetchOne(from, t);
         if (run !== this.run) return;
+        this.pending.delete(t.id);
         if (result === undefined) continue; // network/server error: leave unknown, retry next time
         this.results.set(t.id, result);
-        writeCache(cacheKey(from, t.id, this.day), result);
+        writeCache(cacheKey(from, t.id, this.dep), result);
         this.onResult();
       }
     };
@@ -180,7 +216,7 @@ export class TravelTimes {
 
   private async fetchOne(from: LatLng, t: Target): Promise<TravelResult | undefined> {
     try {
-      const r = await this.fetcher(connectionsUrl(from, t, this.day));
+      const r = await this.fetcher(connectionsUrl(from, t, this.dep));
       if (!r.ok) return undefined;
       return fastest((await r.json()) as ConnectionsResponse);
     } catch {

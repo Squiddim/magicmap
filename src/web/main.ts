@@ -8,7 +8,7 @@ import { renderList } from './list.js';
 import { clockSvg } from './marker.js';
 import { resortIdFromHash } from './resort.js';
 import { isStale } from './stale.js';
-import { searchPlaces, TravelTimes, type Place } from './transit.js';
+import { defaultDeparture, isDeparture, searchPlaces, TravelTimes, type Departure, type Place } from './transit.js';
 import { applyTheme, basemapUrl, sameBasemap, isThemeChoice, resolveTheme, saveChoice, storedChoice, THEME_CHOICES, THEME_LABEL, tintStyle, type Theme, type ThemeChoice } from './theme.js';
 
 const POLL_MS = 3 * 60_000;
@@ -16,15 +16,13 @@ const POLL_MS = 3 * 60_000;
 interface State {
   resorts: ResortsFile | null;
   status: StatusFile | null;
-  /** The start point: the user's location or a place they picked. */
+  /** Where distances are measured from: your location, or the "From" place once you pick one. */
   here: LatLng | null;
-  hereName: string | null;
+  /** The "From" place; travel times are only fetched once one is picked. */
+  from: Place | null;
   sort: SortMode;
 }
-const START_KEY = 'magicmap-start';
-const isSort = (v: unknown): v is SortMode => SORT_MODES.includes(v as SortMode);
-const sortParam = new URLSearchParams(location.search).get('sort');
-const state: State = { resorts: null, status: null, here: null, hereName: null, sort: isSort(sortParam) ? sortParam : 'time' };
+const state: State = { resorts: null, status: null, here: null, from: null, sort: 'distance' };
 
 let renderQueued = false;
 function scheduleRender(): void {
@@ -127,9 +125,11 @@ export function ranked(): RankedResort[] {
   return sortResorts(joined, state.here, state.sort, (id) => travel.get(id));
 }
 
-/** Travel times are only fetched for resorts that are open, nearest first. */
+const isSort = (v: unknown): v is SortMode => SORT_MODES.includes(v as SortMode);
+
+/** Travel times are only fetched once a From place is picked, and only for open resorts, nearest first. */
 function requestTravelTimes(): void {
-  if (!state.here) return;
+  if (!state.here || !state.from) return;
   const targets = sortResorts(
     ranked().filter((r) => r.status.colour !== 'red'),
     state.here,
@@ -207,7 +207,7 @@ export function render(): void {
   const visible = filter(all);
   renderMarkers(visible);
   const open = visible.filter((r) => r.status.colour !== 'red').length;
-  const order = !state.here || state.sort === 'name' ? '' : state.sort === 'time' ? `, fastest by public transport first (leaving ${travel.label})` : ', nearest first';
+  const order = !state.here || state.sort === 'name' ? '' : state.sort === 'time' ? `, fastest by public transport from ${state.from?.name ?? 'here'} first (leaving ${travel.label})` : ', nearest first';
   $('list-summary').textContent = all.length
     ? `${open} of ${visible.length} resorts open${visible.length < all.length ? ` (filtered from ${all.length})` : ''}${order}`
     : '';
@@ -229,10 +229,12 @@ function showHere(here: LatLng): void {
   hereMarker = new maplibregl.Marker({ element: el }).setLngLat([here.lng, here.lat]).addTo(map);
 }
 
-function setStart(here: LatLng | null, name: string | null, fly: boolean): void {
+/** Sets where distances (and, with a From place, travel times) are measured from. */
+function setHere(here: LatLng | null, from: Place | null, fly: boolean): void {
   state.here = here;
-  state.hereName = name;
-  $<HTMLInputElement>('start').value = name ?? '';
+  state.from = from;
+  $<HTMLInputElement>('start').value = from?.name ?? '';
+  $('depart-row').hidden = !from;
   if (here) {
     showHere(here);
     if (fly) map.flyTo({ center: [here.lng, here.lat], zoom: 8.5 });
@@ -240,39 +242,53 @@ function setStart(here: LatLng | null, name: string | null, fly: boolean): void 
     hereMarker?.remove();
     hereMarker = null;
   }
-  travel.setStart(here);
-  render();
+  travel.setStart(from);
+  // picking a From place switches to travel-time order; going back to your location, to distance
+  setSort(from ? 'time' : state.sort === 'time' ? 'distance' : state.sort);
   requestTravelTimes();
   document.dispatchEvent(new CustomEvent('location-changed'));
 }
 
-/** A start point the user picked (search or map), remembered for next visit. */
+function setSort(mode: SortMode): void {
+  state.sort = mode;
+  const sel = $<HTMLSelectElement>('sort');
+  sel.value = mode;
+  sel.querySelector<HTMLOptionElement>('option[value="time"]')!.disabled = !state.from;
+  render();
+}
+
+/** A From place the user picked (search or map): measure from there and fetch travel times. */
 function pickStart(p: Place, fly = true): void {
-  try {
-    localStorage.setItem(START_KEY, JSON.stringify(p));
-  } catch {
-    // ignore
-  }
-  setStart({ lat: p.lat, lng: p.lng }, p.name, fly);
+  setHere({ lat: p.lat, lng: p.lng }, p, fly);
 }
 
-function storedStart(): Place | null {
-  try {
-    const p = JSON.parse(localStorage.getItem(START_KEY) ?? 'null') as Place | null;
-    return p && typeof p.lat === 'number' && typeof p.lng === 'number' && typeof p.name === 'string' ? p : null;
-  } catch {
-    return null;
-  }
-}
-
+/** Back to the browser location: distance order, no travel times. */
 export async function useLocation(fly = true): Promise<void> {
-  try {
-    localStorage.removeItem(START_KEY);
-  } catch {
-    // ignore
-  }
   const here = await locate();
-  setStart(here, here ? 'My location' : null, fly);
+  setHere(here, null, fly);
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+function initDeparture(): void {
+  const input = $<HTMLInputElement>('depart');
+  const show = (d: Departure) => (input.value = `${d.day}T${d.time}`);
+  show(travel.departure);
+  const now = new Date();
+  input.min = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T00:00`;
+  input.addEventListener('change', () => {
+    const [day, time] = input.value.split('T');
+    const dep = { day, time: time?.slice(0, 5) };
+    if (!isDeparture(dep)) return show(travel.departure);
+    travel.setDeparture(dep);
+    requestTravelTimes();
+  });
+  $('depart-reset').addEventListener('click', () => {
+    const dep = defaultDeparture(new Date());
+    show(dep);
+    travel.setDeparture(dep);
+    requestTravelTimes();
+  });
 }
 
 function initStartPicker(): void {
@@ -303,26 +319,18 @@ function initStartPicker(): void {
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') choose(input.value);
     if (e.key === 'Escape') {
-      input.value = state.hereName ?? '';
+      input.value = state.from?.name ?? '';
       input.blur();
     }
   });
   input.addEventListener('blur', () => {
-    if (!input.value.trim()) input.value = state.hereName ?? '';
+    if (!input.value.trim()) input.value = state.from?.name ?? '';
   });
   const sort = $<HTMLSelectElement>('sort');
-  sort.value = state.sort;
   sort.addEventListener('change', () => {
-    if (!isSort(sort.value)) return;
-    state.sort = sort.value;
-    const q = new URLSearchParams(location.search);
-    if (state.sort === 'time') q.delete('sort');
-    else q.set('sort', state.sort);
-    const qs = q.toString();
-    history.replaceState(history.state, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`);
-    render();
+    if (isSort(sort.value)) setSort(sort.value);
   });
-  // right-click (or long-press on touch) on the map sets the start point there
+  // right-click (or long-press on touch) on the map sets the From point there
   map.on('contextmenu', (e) => pickStart({ name: 'Point on map', lat: e.lngLat.lat, lng: e.lngLat.lng }, false));
 }
 
@@ -333,14 +341,13 @@ export async function start(): Promise<void> {
   ]);
   state.resorts = resorts;
   state.status = status;
-  render();
   initStartPicker();
+  initDeparture();
+  setSort('distance');
   $('locate').addEventListener('click', () => void useLocation());
   setInterval(() => void refreshStatus(), POLL_MS);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void refreshStatus();
   });
-  const saved = storedStart();
-  if (saved) setStart({ lat: saved.lat, lng: saved.lng }, saved.name, !resortIdFromHash(location.hash));
-  else void useLocation(!resortIdFromHash(location.hash));
+  void useLocation(!resortIdFromHash(location.hash));
 }
