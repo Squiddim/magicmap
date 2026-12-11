@@ -1,4 +1,4 @@
-# Magic Pass — what's open near me
+# MagicMap — which Magic Pass resorts are open near me
 
 A map of every Magic Pass resort, built for one question: **which resorts are open
 near me right now?** Each resort is a circle that fills like a clock with how much of
