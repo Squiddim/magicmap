@@ -28,7 +28,7 @@ describe('extractItems', () => {
     const state = { pinia: { services: { active: [
       { uuid: 'a', name: 'L3', _geoloc: { lat: 46, lng: 7 }, itinerary: { elevation_min: 2159, elevation_max: 20115 } },
     ] } } };
-    const [l] = extractItems(state);
+    const l = extractItems(state)[0]!;
     expect(l.elevationMin).toBe(2159);
     expect(l.elevationMax).toBeNull();
   });
