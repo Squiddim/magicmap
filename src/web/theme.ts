@@ -1,10 +1,6 @@
-/** Colour themes: plain light/dark (default follows the OS) plus the Catppuccin and Tokyo Night flavours. */
+/** Colour themes: plain light/dark (default follows the OS) plus Catppuccin (Mocha) and Tokyo Night (Night). */
 
-export const THEME_CHOICES = [
-  'system', 'light', 'dark',
-  'latte', 'frappe', 'macchiato', 'mocha',
-  'tokyonight', 'tokyonight-storm', 'tokyonight-moon', 'tokyonight-day',
-] as const;
+export const THEME_CHOICES = ['system', 'light', 'dark', 'mocha', 'tokyonight'] as const;
 export type ThemeChoice = (typeof THEME_CHOICES)[number];
 export type Theme = Exclude<ThemeChoice, 'system'>;
 
@@ -12,24 +8,15 @@ export const THEME_LABEL: Record<ThemeChoice, string> = {
   system: 'Auto',
   light: 'Light',
   dark: 'Dark',
-  latte: 'Latte',
-  frappe: 'Frappé',
-  macchiato: 'Macchiato',
-  mocha: 'Mocha',
-  tokyonight: 'Night',
-  'tokyonight-storm': 'Storm',
-  'tokyonight-moon': 'Moon',
-  'tokyonight-day': 'Day',
+  mocha: 'Catppuccin',
+  tokyonight: 'Tokyo Night',
 };
 
-/** How the picker groups the choices. */
-export const THEME_GROUPS: Array<{ label: string | null; choices: ThemeChoice[] }> = [
-  { label: null, choices: ['system', 'light', 'dark'] },
-  { label: 'Catppuccin', choices: ['latte', 'frappe', 'macchiato', 'mocha'] },
-  { label: 'Tokyo Night', choices: ['tokyonight', 'tokyonight-storm', 'tokyonight-moon', 'tokyonight-day'] },
-];
-
-const LIGHT_THEMES: ReadonlySet<Theme> = new Set(['light', 'latte', 'tokyonight-day']);
+/** Flavours we used to offer; a saved one maps to its family's main theme. */
+const LEGACY: Record<string, ThemeChoice> = {
+  latte: 'mocha', frappe: 'mocha', macchiato: 'mocha',
+  'tokyonight-storm': 'tokyonight', 'tokyonight-moon': 'tokyonight', 'tokyonight-day': 'tokyonight',
+};
 
 export const STORAGE_KEY = 'magicmap-theme';
 const STYLE_BASE = 'https://tiles.openfreemap.org/styles/';
@@ -43,7 +30,7 @@ export function resolveTheme(choice: ThemeChoice, prefersDark: boolean): Theme {
 }
 
 export function isDark(theme: Theme): boolean {
-  return !LIGHT_THEMES.has(theme);
+  return theme !== 'light';
 }
 
 export function basemapUrl(theme: Theme): string {
@@ -52,14 +39,8 @@ export function basemapUrl(theme: Theme): string {
 
 /** Flavour background / darker background, used to tint the basemap. */
 const MAP_TINT: Partial<Record<Theme, { land: string; water: string }>> = {
-  latte: { land: '#eff1f5', water: '#bcc0cc' },
-  frappe: { land: '#303446', water: '#232634' },
-  macchiato: { land: '#24273a', water: '#181926' },
   mocha: { land: '#1e1e2e', water: '#11111b' },
   tokyonight: { land: '#1a1b26', water: '#16161e' },
-  'tokyonight-storm': { land: '#24283b', water: '#1f2335' },
-  'tokyonight-moon': { land: '#222436', water: '#1e2030' },
-  'tokyonight-day': { land: '#e1e2e7', water: '#c4c8da' },
 };
 
 /** Whether switching between two themes can keep the current map style. */
@@ -85,7 +66,8 @@ export function tintStyle<S extends StyleLike>(style: S, theme: Theme): S {
 export function storedChoice(): ThemeChoice {
   try {
     const v = localStorage.getItem(STORAGE_KEY);
-    return isThemeChoice(v) ? v : 'system';
+    if (isThemeChoice(v)) return v;
+    return (v && LEGACY[v]) || 'system';
   } catch {
     return 'system';
   }

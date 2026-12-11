@@ -10,9 +10,11 @@
       // Set the theme before the CSS paints so there's no light flash in dark mode (mirrors theme.ts).
       try {
         var t = localStorage.getItem('magicmap-theme');
-        if (!/^(light|dark|latte|frappe|macchiato|mocha|tokyonight(-storm|-moon|-day)?)$/.test(t || '')) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (/^(latte|frappe|macchiato)$/.test(t || '')) t = 'mocha';
+        if (/^tokyonight-/.test(t || '')) t = 'tokyonight';
+        if (!/^(light|dark|mocha|tokyonight)$/.test(t || '')) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = t;
-        var s = t === 'light' || t === 'latte' || t === 'tokyonight-day' ? 'light' : 'dark';
+        var s = t === 'light' ? 'light' : 'dark';
         document.documentElement.dataset.scheme = s;
         document.documentElement.style.colorScheme = s;
       } catch (e) {}
