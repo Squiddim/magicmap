@@ -14,8 +14,9 @@ export interface FilterState {
   regions: string[];
 }
 
+/** Open-only is on by default; `?open=0` turns it off. */
 export const DEFAULT_FILTERS: FilterState = {
-  openOnly: false, maxDistanceKm: null, sizes: [], minTopAltitude: null, slopes: [], extras: [], regions: [],
+  openOnly: true, maxDistanceKm: null, sizes: [], minTopAltitude: null, slopes: [], extras: [], regions: [],
 };
 
 export const SIZES: Size[] = ['small', 'medium', 'large'];
@@ -46,16 +47,17 @@ export function effectiveFilters(f: FilterState, located: boolean): FilterState 
   return located ? f : { ...f, maxDistanceKm: null };
 }
 
+/** Filters changed from the defaults (so the default open-only filter doesn't count). */
 export function activeFilterCount(f: FilterState): number {
   return [
-    f.openOnly, f.maxDistanceKm !== null, f.sizes.length > 0, f.minTopAltitude !== null,
+    !f.openOnly, f.maxDistanceKm !== null, f.sizes.length > 0, f.minTopAltitude !== null,
     f.slopes.length > 0, f.extras.length > 0, f.regions.length > 0,
   ].filter(Boolean).length;
 }
 
 export function filtersToQuery(f: FilterState): string {
   const q = new URLSearchParams();
-  if (f.openOnly) q.set('open', '1');
+  if (!f.openOnly) q.set('open', '0');
   if (f.maxDistanceKm !== null) q.set('dist', String(f.maxDistanceKm));
   if (f.minTopAltitude !== null) q.set('alt', String(f.minTopAltitude));
   for (const s of f.sizes) q.append('size', s);
@@ -75,7 +77,7 @@ const oneOf = <T extends string>(vals: string[], allowed: readonly T[]): T[] =>
 export function filtersFromQuery(query: string): FilterState {
   const q = new URLSearchParams(query);
   return {
-    openOnly: q.get('open') === '1',
+    openOnly: q.get('open') !== '0',
     maxDistanceKm: positive(q.get('dist')),
     sizes: oneOf(q.getAll('size'), SIZES),
     minTopAltitude: positive(q.get('alt')),
