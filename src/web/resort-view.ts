@@ -26,7 +26,7 @@ async function getJson<T>(path: string): Promise<T | null> {
 }
 
 function whenStyleReady(map: maplibregl.Map): Promise<void> {
-  return map.isStyleLoaded() ? Promise.resolve() : new Promise((res) => map.once('load', () => res()));
+  return map.isStyleLoaded() ? Promise.resolve() : new Promise((res) => map.once('style.load', () => res()));
 }
 
 function clearLayers(map: maplibregl.Map): void {

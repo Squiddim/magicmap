@@ -9,11 +9,48 @@
   --bg: #ffffff;
   --soft: #f5f7fa;
   --accent: #0b6bcb;
+  --on-ink: #ffffff;
+  --warn-bg: #fff4e0;
+  --warn-ink: #7a4b00;
+  --warn-line: #f3d7a6;
+  --shadow: rgba(0, 0, 0, .08);
   --bar-h: 52px;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
+  background: var(--bg);
 }
+
+/* themes: the default (:root above) is light; theme.ts / the inline script in index.html set data-theme */
+:root[data-theme="dark"] {
+  --ink: #e6e9ef; --muted: #9aa3b2; --line: #2c323d; --bg: #15191f; --soft: #1e232b; --accent: #5aa2f0;
+  --on-ink: #15191f; --warn-bg: #3a2c12; --warn-ink: #f5d08a; --warn-line: #5c4521; --shadow: rgba(0, 0, 0, .4);
+}
+/* Catppuccin — https://catppuccin.com/palette */
+:root[data-theme="latte"] {
+  --ink: #4c4f69; --muted: #6c6f85; --line: #ccd0da; --bg: #eff1f5; --soft: #e6e9ef; --accent: #1e66f5;
+  --on-ink: #eff1f5; --warn-bg: #f6e3cf; --warn-ink: #8a4a10; --warn-line: #fe640b55;
+}
+:root[data-theme="frappe"] {
+  --ink: #c6d0f5; --muted: #a5adce; --line: #414559; --bg: #303446; --soft: #292c3c; --accent: #8caaee;
+  --on-ink: #303446; --warn-bg: #4a3f3a; --warn-ink: #ef9f76; --warn-line: #ef9f7655; --shadow: rgba(0, 0, 0, .35);
+}
+:root[data-theme="macchiato"] {
+  --ink: #cad3f5; --muted: #a5adcb; --line: #363a4f; --bg: #24273a; --soft: #1e2030; --accent: #8aadf4;
+  --on-ink: #24273a; --warn-bg: #433a38; --warn-ink: #f5a97f; --warn-line: #f5a97f55; --shadow: rgba(0, 0, 0, .4);
+}
+:root[data-theme="mocha"] {
+  --ink: #cdd6f4; --muted: #a6adc8; --line: #313244; --bg: #1e1e2e; --soft: #181825; --accent: #89b4fa;
+  --on-ink: #1e1e2e; --warn-bg: #3e3535; --warn-ink: #fab387; --warn-line: #fab38755; --shadow: rgba(0, 0, 0, .45);
+}
+a { color: var(--accent); }
+
+/* map controls follow the theme */
+.maplibregl-ctrl-group, .maplibregl-ctrl-attrib.maplibregl-compact, .maplibregl-ctrl-attrib { background: var(--bg) !important; color: var(--muted); }
+.maplibregl-ctrl-group button + button { border-top-color: var(--line) !important; }
+.maplibregl-ctrl-attrib a { color: var(--muted); }
+:root[data-scheme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon,
+:root[data-scheme="dark"] .maplibregl-ctrl-attrib-button { filter: invert(1); }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; }
 button { font: inherit; color: inherit; }
@@ -33,13 +70,15 @@ button { font: inherit; color: inherit; }
   padding: 6px 12px; cursor: pointer; font-size: 14px; line-height: 1.2;
 }
 .btn:hover { background: var(--soft); }
-.btn[aria-expanded="true"], .btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+.btn[aria-expanded="true"], .btn.active { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.theme-select { padding-right: 8px; }
+.theme-select option, .theme-select optgroup { background: var(--bg); color: var(--ink); }
 #filter-count:empty { display: none; }
-#filter-count { background: var(--accent); color: #fff; border-radius: 999px; padding: 0 6px; font-size: 12px; margin-left: 2px; }
+#filter-count { background: var(--accent); color: var(--on-ink); border-radius: 999px; padding: 0 6px; font-size: 12px; margin-left: 2px; }
 
 .stale {
-  background: #fff4e0; color: #7a4b00; font-size: 13px; padding: 6px 12px;
-  border-bottom: 1px solid #f3d7a6; position: relative; z-index: 3;
+  background: var(--warn-bg); color: var(--warn-ink); font-size: 13px; padding: 6px 12px;
+  border-bottom: 1px solid var(--warn-line); position: relative; z-index: 3;
 }
 
 .layout { position: absolute; top: var(--bar-h); bottom: 0; left: 0; right: 0; display: flex; }
@@ -54,7 +93,7 @@ button { font: inherit; color: inherit; }
 .legend { display: flex; gap: 14px; padding: 12px 16px 0; color: var(--muted); font-size: 13px; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 .dot.red { border: 2px solid var(--red); }
-.dot.orange { background: linear-gradient(90deg, var(--orange) 50%, #fff 50%); border: 2px solid var(--orange); }
+.dot.orange { background: linear-gradient(90deg, var(--orange) 50%, var(--bg) 50%); border: 2px solid var(--orange); }
 .dot.green { background: var(--green); border: 2px solid var(--green); }
 .summary { margin: 8px 16px; color: var(--muted); font-size: 13px; }
 
@@ -90,7 +129,7 @@ button { font: inherit; color: inherit; }
   border: 1px solid var(--line); background: var(--bg); border-radius: 999px;
   padding: 4px 10px; font-size: 13px; cursor: pointer;
 }
-.chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 .range { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .range input { flex: 1; }
 .filters-foot { display: flex; justify-content: space-between; margin-top: 12px; }
@@ -111,7 +150,7 @@ button { font: inherit; color: inherit; }
 .items li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
 .items .meta { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .st { width: 9px; height: 9px; border-radius: 50%; flex: none; }
-.diff { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.diff { width: 12px; height: 12px; border-radius: 3px; flex: none; box-shadow: 0 0 0 1px var(--line); }
 .toggles { display: flex; gap: 6px; flex-wrap: wrap; }
 details summary { cursor: pointer; font-size: 14px; color: var(--accent); margin: 6px 0; }
 
@@ -121,7 +160,7 @@ details summary { cursor: pointer; font-size: 14px; color: var(--accent); margin
   .map { flex: 1 1 auto; min-height: 0; }
   .panel {
     width: 100%; flex: 0 0 45%; border-left: 0; border-top: 1px solid var(--line);
-    border-radius: 14px 14px 0 0; box-shadow: 0 -4px 16px rgba(0, 0, 0, .08); margin-top: -12px; position: relative; z-index: 2;
+    border-radius: 14px 14px 0 0; box-shadow: 0 -4px 16px var(--shadow); margin-top: -12px; position: relative; z-index: 2;
   }
   .panel.expanded { flex-basis: 85%; }
   .grip { display: block; width: 40px; height: 5px; background: var(--line); border-radius: 3px; margin: 8px auto 0; cursor: pointer; }
