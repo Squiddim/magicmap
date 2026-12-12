@@ -32,4 +32,19 @@ describe('sortResorts', () => {
     expect(out[0]!.distanceKm).toBeLessThan(10);
     expect(out[3]!.distanceKm).toBeNull();
   });
+
+  it('sorts by travel time, unknown times after, nearest first', () => {
+    const times: Record<string, { minutes: number; transfers: number } | null> = { zinal: { minutes: 90, transfers: 2 }, anzère: { minutes: 150, transfers: 1 }, leysin: null };
+    const out = sortResorts(list, { lat: 46.3, lng: 7.0 }, 'time', (id) => times[id]);
+    expect(out.map((x) => x.name)).toEqual(['Zinal', 'Anzère', 'Leysin', 'Nowhere']);
+    expect(out[0]!.travel).toEqual({ minutes: 90, transfers: 2 });
+    expect(out[2]!.travel).toBeNull();
+    expect(out[3]!.travel).toBeUndefined();
+  });
+
+  it('ignores travel times without a start point', () => {
+    const out = sortResorts(list, null, 'time', () => ({ minutes: 1, transfers: 0 }));
+    expect(out.map((x) => x.name)).toEqual(['Anzère', 'Leysin', 'Nowhere', 'Zinal']);
+    expect(out.every((x) => x.travel === undefined)).toBe(true);
+  });
 });

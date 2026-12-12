@@ -12,7 +12,8 @@ function r(id: string, o: Partial<Resort> = {}, colour: Colour = 'orange', dista
     distanceKm,
   };
 }
-const f = (o: Partial<FilterState>): FilterState => ({ ...DEFAULT_FILTERS, ...o });
+// open-only is on by default; most tests start from "everything" and set what they test
+const f = (o: Partial<FilterState>): FilterState => ({ ...DEFAULT_FILTERS, openOnly: false, ...o });
 const ids = (xs: RankedResort[]) => xs.map((x) => x.id);
 
 describe('applyFilters', () => {
@@ -25,7 +26,7 @@ describe('applyFilters', () => {
   ];
 
   it('keeps everything by default', () => {
-    expect(ids(applyFilters(list, DEFAULT_FILTERS))).toEqual(ids(list));
+    expect(ids(applyFilters(list, f({})))).toEqual(ids(list));
   });
   it('open only drops red resorts', () => {
     expect(ids(applyFilters(list, f({ openOnly: true })))).not.toContain('closed');
@@ -57,6 +58,12 @@ describe('query round-trip', () => {
     expect(filtersToQuery(DEFAULT_FILTERS)).toBe('');
     expect(filtersFromQuery('')).toEqual(DEFAULT_FILTERS);
   });
+  it('open-only is the default, open=0 turns it off', () => {
+    expect(DEFAULT_FILTERS.openOnly).toBe(true);
+    expect(filtersToQuery(f({}))).toBe('open=0');
+    expect(filtersFromQuery('open=0').openOnly).toBe(false);
+    expect(filtersFromQuery('open=1').openOnly).toBe(true);
+  });
   it('ignores junk values', () => {
     expect(filtersFromQuery('size=huge&slope=pink&dist=abc&alt=-5')).toEqual(DEFAULT_FILTERS);
   });
@@ -65,7 +72,8 @@ describe('query round-trip', () => {
 describe('activeFilterCount', () => {
   it('counts set filters', () => {
     expect(activeFilterCount(DEFAULT_FILTERS)).toBe(0);
-    expect(activeFilterCount(f({ openOnly: true, slopes: ['red', 'black'] }))).toBe(2);
+    expect(activeFilterCount({ ...DEFAULT_FILTERS, slopes: ['red', 'black'] })).toBe(1);
+    expect(activeFilterCount(f({ slopes: ['red', 'black'] }))).toBe(2); // closed shown + slopes
   });
 });
 
