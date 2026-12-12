@@ -5,7 +5,10 @@ name: pages
 
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    # Off the :00/:15/:30/:45 marks: GitHub delays or drops scheduled runs at
+    # busy times, and the quarter-hour marks are the busiest. A schedule is
+    # still best-effort; use workflow_dispatch to refresh by hand.
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
